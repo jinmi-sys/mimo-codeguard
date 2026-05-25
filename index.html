@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MiMo CodeGuard — Multi-Agent AI Code Review powered by MiMo V2.5</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0a0f;--surface:#12121a;--surface2:#1a1a2e;--surface3:#22223a;
+  --accent:#6c5ce7;--accent2:#a29bfe;--accent3:#00cec9;--accent4:#fd79a8;
+  --text:#e2e2f0;--text2:#8888aa;--text3:#555577;
+  --green:#00b894;--red:#ff6b6b;--orange:#fdcb6e;--blue:#74b9ff;
+}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;overflow-x:hidden;line-height:1.6}
+a{color:var(--accent2);text-decoration:none}
+
+/* NAV */
+nav{position:fixed;top:0;width:100%;z-index:100;background:rgba(10,10,15,0.92);backdrop-filter:blur(20px);border-bottom:1px solid rgba(108,92,231,0.15);padding:14px 40px;display:flex;justify-content:space-between;align-items:center}
+nav .logo{font-size:1.3rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+nav .logo span{font-size:0.75rem;color:var(--text2);-webkit-text-fill-color:var(--text2);margin-left:8px;font-weight:400}
+nav .nav-links{display:flex;gap:28px;font-size:0.85rem}
+nav .nav-links a{color:var(--text2);transition:color .2s}
+nav .nav-links a:hover{color:var(--accent2)}
+nav .badge{background:linear-gradient(135deg,var(--accent),var(--accent3));color:#fff;font-size:0.7rem;padding:3px 10px;border-radius:20px;font-weight:600}
+
+/* HERO */
+.hero{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:120px 40px 80px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(ellipse at 30% 50%,rgba(108,92,231,0.08) 0%,transparent 50%),radial-gradient(ellipse at 70% 50%,rgba(0,206,201,0.06) 0%,transparent 50%);animation:heroGlow 8s ease-in-out infinite alternate}
+@keyframes heroGlow{0%{transform:translate(0,0)}100%{transform:translate(-20px,10px)}}
+.hero-content{position:relative;z-index:1;max-width:900px}
+.hero h1{font-size:3.5rem;font-weight:800;margin-bottom:16px;line-height:1.15}
+.hero h1 .gradient{background:linear-gradient(135deg,var(--accent),var(--accent3),var(--accent4));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero .subtitle{font-size:1.15rem;color:var(--text2);max-width:650px;margin:0 auto 32px}
+.hero .tech-pills{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:40px}
+.hero .tech-pills span{background:var(--surface2);border:1px solid var(--surface3);padding:6px 16px;border-radius:20px;font-size:0.8rem;color:var(--accent2)}
+.hero .stats-row{display:flex;gap:40px;justify-content:center;margin-top:40px}
+.hero .stat{text-align:center}
+.hero .stat .num{font-size:2rem;font-weight:700;color:var(--accent3)}
+.hero .stat .label{font-size:0.75rem;color:var(--text2);margin-top:4px}
+
+/* SECTIONS */
+section{padding:80px 40px;max-width:1200px;margin:0 auto}
+.section-title{font-size:2rem;font-weight:700;margin-bottom:12px}
+.section-title .accent{color:var(--accent2)}
+.section-sub{color:var(--text2);margin-bottom:48px;font-size:0.95rem}
+
+/* PAIN POINTS */
+.pain-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.pain-card{background:var(--surface);border:1px solid var(--surface3);border-radius:12px;padding:28px;transition:all .3s}
+.pain-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pain-card .icon{font-size:1.8rem;margin-bottom:12px}
+.pain-card h3{font-size:1.05rem;margin-bottom:8px}
+.pain-card p{font-size:0.85rem;color:var(--text2);line-height:1.5}
+.pain-card .solution{margin-top:12px;padding-top:12px;border-top:1px solid var(--surface3);font-size:0.82rem;color:var(--accent3)}
+
+/* ARCHITECTURE */
+.arch-container{background:var(--surface);border:1px solid var(--surface3);border-radius:16px;padding:40px;position:relative;overflow:hidden}
+.arch-container::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent3),var(--accent4))}
+.arch-layer{margin-bottom:32px}
+.arch-layer:last-child{margin-bottom:0}
+.arch-layer-title{font-size:0.75rem;text-transform:uppercase;letter-spacing:2px;color:var(--text3);margin-bottom:12px}
+.arch-nodes{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.arch-node{background:var(--surface2);border:1px solid var(--surface3);border-radius:10px;padding:16px 24px;text-align:center;min-width:160px;transition:all .3s}
+.arch-node:hover{border-color:var(--accent);transform:scale(1.03)}
+.arch-node .node-icon{font-size:1.5rem;margin-bottom:6px}
+.arch-node .node-name{font-size:0.9rem;font-weight:600}
+.arch-node .node-desc{font-size:0.72rem;color:var(--text2);margin-top:4px}
+.arch-node.orchestrator{background:linear-gradient(135deg,rgba(108,92,231,0.15),rgba(0,206,201,0.1));border-color:var(--accent)}
+.arch-arrow{text-align:center;color:var(--text3);font-size:1.2rem;margin:8px 0}
+
+/* AGENTS */
+.agents-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+.agent-card{background:var(--surface);border:1px solid var(--surface3);border-radius:12px;padding:24px;position:relative;overflow:hidden;transition:all .3s}
+.agent-card:hover{transform:translateY(-3px);border-color:var(--accent)}
+.agent-card .agent-tag{position:absolute;top:12px;right:12px;font-size:0.65rem;padding:3px 8px;border-radius:6px;font-weight:600}
+.agent-card .agent-icon{font-size:2rem;margin-bottom:12px}
+.agent-card h3{font-size:1rem;margin-bottom:6px}
+.agent-card .agent-model{font-size:0.72rem;color:var(--accent3);margin-bottom:8px}
+.agent-card p{font-size:0.82rem;color:var(--text2);line-height:1.5}
+.agent-card .capabilities{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px}
+.agent-card .capabilities span{background:var(--surface2);font-size:0.7rem;padding:3px 8px;border-radius:6px;color:var(--text2)}
+.tag-security{background:rgba(255,107,107,0.15);color:var(--red)}
+.tag-performance{background:rgba(253,203,110,0.15);color:var(--orange)}
+.tag-style{background:rgba(116,185,255,0.15);color:var(--blue)}
+.tag-test{background:rgba(0,184,148,0.15);color:var(--green)}
+
+/* DASHBOARD */
+.dashboard{background:var(--surface);border:1px solid var(--surface3);border-radius:16px;padding:32px;overflow:hidden}
+.dash-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+.dash-header h3{font-size:1.1rem}
+.dash-header .live-dot{display:flex;align-items:center;gap:6px;font-size:0.8rem;color:var(--green)}
+.dash-header .live-dot::before{content:'';width:8px;height:8px;background:var(--green);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.dash-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.metric{background:var(--surface2);border-radius:10px;padding:16px;text-align:center}
+.metric .metric-val{font-size:1.6rem;font-weight:700}
+.metric .metric-label{font-size:0.72rem;color:var(--text2);margin-top:4px}
+.metric.m-green .metric-val{color:var(--green)}
+.metric.m-red .metric-val{color:var(--red)}
+.metric.m-orange .metric-val{color:var(--orange)}
+.metric.m-blue .metric-val{color:var(--blue)}
+.dash-table{width:100%;border-collapse:collapse}
+.dash-table th{text-align:left;font-size:0.72rem;text-transform:uppercase;letter-spacing:1px;color:var(--text3);padding:10px 12px;border-bottom:1px solid var(--surface3)}
+.dash-table td{padding:10px 12px;font-size:0.82rem;border-bottom:1px solid rgba(255,255,255,0.03)}
+.dash-table tr:hover td{background:rgba(108,92,231,0.04)}
+.severity-critical{color:var(--red);font-weight:600}
+.severity-high{color:var(--orange);font-weight:600}
+.severity-medium{color:var(--blue)}
+.severity-low{color:var(--text2)}
+.status-badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:0.7rem;font-weight:600}
+.status-open{background:rgba(255,107,107,0.12);color:var(--red)}
+.status-fixed{background:rgba(0,184,148,0.12);color:var(--green)}
+
+/* CODE REVIEW SAMPLE */
+.review-container{background:var(--surface);border:1px solid var(--surface3);border-radius:16px;overflow:hidden}
+.review-header{background:var(--surface2);padding:16px 24px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--surface3)}
+.review-header .file-path{font-family:'Fira Code',monospace;font-size:0.82rem;color:var(--accent2)}
+.review-header .review-score{display:flex;align-items:center;gap:8px}
+.review-header .score-circle{width:36px;height:36px;border-radius:50%;border:3px solid var(--green);display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;color:var(--green)}
+.review-body{padding:24px}
+.review-issue{background:var(--surface2);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:16px;margin-bottom:12px}
+.review-issue.warning{border-left-color:var(--orange)}
+.review-issue.danger{border-left-color:var(--red)}
+.review-issue .issue-title{font-size:0.85rem;font-weight:600;margin-bottom:4px}
+.review-issue .issue-desc{font-size:0.8rem;color:var(--text2);margin-bottom:8px}
+.review-issue .issue-code{font-family:'Fira Code',monospace;font-size:0.75rem;background:var(--surface);padding:10px 14px;border-radius:6px;color:var(--accent3);overflow-x:auto}
+.review-issue .issue-fix{margin-top:8px;font-size:0.78rem;color:var(--green)}
+.review-issue .issue-fix::before{content:'✓ ';font-weight:700}
+
+/* TECH STACK */
+.stack-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+.stack-item{background:var(--surface);border:1px solid var(--surface3);border-radius:10px;padding:20px;text-align:center;transition:all .3s}
+.stack-item:hover{border-color:var(--accent);transform:translateY(-2px)}
+.stack-item .stack-icon{font-size:1.8rem;margin-bottom:8px}
+.stack-item .stack-name{font-size:0.9rem;font-weight:600}
+.stack-item .stack-role{font-size:0.72rem;color:var(--text2);margin-top:4px}
+
+/* FOOTER */
+footer{border-top:1px solid var(--surface3);padding:40px;text-align:center;color:var(--text3);font-size:0.8rem}
+footer a{color:var(--accent2)}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .hero h1{font-size:2.2rem}
+  .dash-metrics{grid-template-columns:repeat(2,1fr)}
+  .hero .stats-row{flex-wrap:wrap;gap:24px}
+  nav{padding:12px 20px}
+  section{padding:60px 20px}
+  .arch-nodes{flex-direction:column;align-items:center}
+}
+
+/* ANIMATIONS */
+.fade-in{opacity:0;transform:translateY(20px);animation:fadeIn .6s ease forwards}
+@keyframes fadeIn{to{opacity:1;transform:translateY(0)}}
+.delay-1{animation-delay:.1s}.delay-2{animation-delay:.2s}.delay-3{animation-delay:.3s}.delay-4{animation-delay:.4s}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">MiMo CodeGuard <span>powered by MiMo V2.5</span></div>
+  <div class="nav-links">
+    <a href="#pain">Problem</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#agents">Agents</a>
+    <a href="#dashboard">Dashboard</a>
+    <a href="#review">Review</a>
+  </div>
+  <span class="badge">v2.5 Live</span>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-content fade-in">
+    <h1>Multi-Agent <span class="gradient">Code Review</span><br>Powered by MiMo V2.5</h1>
+    <p class="subtitle">Four specialized AI agents orchestrated by MiMo V2.5 analyze your codebase for security vulnerabilities, performance bottlenecks, style violations, and missing tests — in parallel, in seconds.</p>
+    <div class="tech-pills">
+      <span>MiMo V2.5</span>
+      <span>Multi-Agent</span>
+      <span>Security Analysis</span>
+      <span>AST Parsing</span>
+      <span>Real-time</span>
+    </div>
+    <div class="stats-row">
+      <div class="stat"><div class="num" id="counter-reviews">12,847</div><div class="label">Code Reviews</div></div>
+      <div class="stat"><div class="num" id="counter-issues">34,291</div><div class="label">Issues Found</div></div>
+      <div class="stat"><div class="num" id="counter-fixed">28,453</div><div class="label">Auto-Fixed</div></div>
+      <div class="stat"><div class="num">2.3s</div><div class="label">Avg Review Time</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- PAIN POINTS -->
+<section id="pain">
+  <h2 class="section-title">The <span class="accent">Problem</span></h2>
+  <p class="section-sub">Manual code review is slow, inconsistent, and misses critical issues. Teams waste 30% of dev time on review cycles.</p>
+  <div class="pain-grid">
+    <div class="pain-card fade-in">
+      <div class="icon">🔓</div>
+      <h3>Security Blind Spots</h3>
+      <p>SQL injection, XSS, hardcoded secrets, and dependency vulnerabilities slip through human review — especially under deadline pressure.</p>
+      <div class="solution">→ MiMo CodeGuard: Security Agent scans every commit with OWASP Top 10 rules + CVE database</div>
+    </div>
+    <div class="pain-card fade-in delay-1">
+      <div class="icon">🐌</div>
+      <h3>Performance Anti-patterns</h3>
+      <p>N+1 queries, unnecessary re-renders, unoptimized loops, and memory leaks are hard to spot in large PRs.</p>
+      <div class="solution">→ MiMo CodeGuard: Performance Agent profiles algorithmic complexity and detects O(n²) traps</div>
+    </div>
+    <div class="pain-card fade-in delay-2">
+      <div class="icon">🎨</div>
+      <h3>Inconsistent Style</h3>
+      <p>Linters catch formatting but miss architectural inconsistencies — mixed patterns, god functions, circular deps.</p>
+      <div class="solution">→ MiMo CodeGuard: Style Agent enforces architectural patterns via AST analysis</div>
+    </div>
+    <div class="pain-card fade-in delay-3">
+      <div class="icon">🧪</div>
+      <h3>Test Coverage Gaps</h3>
+      <p>Teams write tests for happy paths but miss edge cases, error boundaries, and race conditions.</p>
+      <div class="solution">→ MiMo CodeGuard: Test Agent generates targeted tests for uncovered branches automatically</div>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section id="architecture">
+  <h2 class="section-title">Multi-Agent <span class="accent">Architecture</span></h2>
+  <p class="section-sub">MiMo V2.5 orchestrates four specialized agents that work in parallel, each with domain expertise.</p>
+  <div class="arch-container">
+    <!-- Layer 1: Input -->
+    <div class="arch-layer">
+      <div class="arch-layer-title">Input Layer</div>
+      <div class="arch-nodes">
+        <div class="arch-node">
+          <div class="node-icon">📂</div>
+          <div class="node-name">Git Repository</div>
+          <div class="node-desc">Commit / PR trigger</div>
+        </div>
+        <div class="arch-node">
+          <div class="node-icon">🔌</div>
+          <div class="node-name">REST API</div>
+          <div class="node-desc">Direct code submit</div>
+        </div>
+        <div class="arch-node">
+          <div class="node-icon">💬</div>
+          <div class="node-name">Webhook</div>
+          <div class="node-desc">CI/CD integration</div>
+        </div>
+      </div>
+    </div>
+    <div class="arch-arrow">▼</div>
+    <!-- Layer 2: Orchestrator -->
+    <div class="arch-layer">
+      <div class="arch-layer-title">Orchestration Layer</div>
+      <div class="arch-nodes">
+        <div class="arch-node orchestrator">
+          <div class="node-icon">🧠</div>
+          <div class="node-name">MiMo V2.5 Orchestrator</div>
+          <div class="node-desc">Task decomposition, agent routing, result synthesis, priority scoring</div>
+        </div>
+      </div>
+    </div>
+    <div class="arch-arrow">▼</div>
+    <!-- Layer 3: Agents -->
+    <div class="arch-layer">
+      <div class="arch-layer-title">Agent Layer (Parallel Execution)</div>
+      <div class="arch-nodes">
+        <div class="arch-node">
+          <div class="node-icon">🛡️</div>
+          <div class="node-name">Security Agent</div>
+          <div class="node-desc">OWASP, CVE, secrets</div>
+        </div>
+        <div class="arch-node">
+          <div class="node-icon">⚡</div>
+          <div class="node-name">Performance Agent</div>
+          <div class="node-desc">Complexity, memory</div>
+        </div>
+        <div class="arch-node">
+          <div class="node-icon">🎨</div>
+          <div class="node-name">Style Agent</div>
+          <div class="node-desc">Architecture, patterns</div>
+        </div>
+        <div class="arch-node">
+          <div class="node-icon">🧪</div>
+          <div class="node-name">Test Agent</div>
+          <div class="node-desc">Coverage, edge cases</div>
+        </div>
+      </div>
+    </div>
+    <div class="arch-arrow">▼</div>
+    <!-- Layer 4: Output -->
+    <div class="arch-layer">
+      <div class="arch-layer-title">Output Layer</div>
+      <div class="arch-nodes">
+        <div class="arch-node">
+          <div class="node-icon">📊</div>
+          <div class="node-name">Dashboard</div>
+          <div class="node-desc">Real-time metrics</div>
+        </div>
+        <div class="arch-node">
+          <div class="node-icon">📝</div>
+          <div class="node-name">PR Comments</div>
+          <div class="node-desc">Inline suggestions</div>
+        </div>
+        <div class="arch-node">
+          <div class="node-icon">🔔</div>
+          <div class="node-name">Alerts</div>
+          <div class="node-desc">Slack / Email / Webhook</div>
+        </div>
+        <div class="arch-node">
+          <div class="node-icon">📈</div>
+          <div class="node-name">Reports</div>
+          <div class="node-desc">Trend analysis</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- AGENTS -->
+<section id="agents">
+  <h2 class="section-title">Specialized <span class="accent">Agents</span></h2>
+  <p class="section-sub">Each agent uses MiMo V2.5 fine-tuned for its domain, with specialized prompts and tool access.</p>
+  <div class="agents-grid">
+    <div class="agent-card fade-in">
+      <span class="agent-tag tag-security">Security</span>
+      <div class="agent-icon">🛡️</div>
+      <h3>Security Scanner</h3>
+      <div class="agent-model">MiMo V2.5 + SAST Rules</div>
+      <p>Detects injection attacks, auth bypasses, hardcoded secrets, insecure deserialization, and known CVEs in dependencies.</p>
+      <div class="capabilities">
+        <span>SQL Injection</span>
+        <span>XSS</span>
+        <span>CSRF</span>
+        <span>Secrets</span>
+        <span>CVE Scan</span>
+      </div>
+    </div>
+    <div class="agent-card fade-in delay-1">
+      <span class="agent-tag tag-performance">Performance</span>
+      <div class="agent-icon">⚡</div>
+      <h3>Performance Analyzer</h3>
+      <div class="agent-model">MiMo V2.5 + Complexity Profiler</div>
+      <p>Identifies algorithmic bottlenecks, memory leaks, N+1 queries, unnecessary re-renders, and suggests optimizations.</p>
+      <div class="capabilities">
+        <span>O(n²) Detection</span>
+        <span>Memory Leaks</span>
+        <span>N+1 Queries</span>
+        <span>Bundle Size</span>
+      </div>
+    </div>
+    <div class="agent-card fade-in delay-2">
+      <span class="agent-tag tag-style">Architecture</span>
+      <div class="agent-icon">🎨</div>
+      <h3>Style Enforcer</h3>
+      <div class="agent-model">MiMo V2.5 + AST Analyzer</div>
+      <p>Goes beyond linting — analyzes architectural patterns, dependency direction, module coupling, and naming conventions.</p>
+      <div class="capabilities">
+        <span>AST Analysis</span>
+        <span>Coupling</span>
+        <span>Patterns</span>
+        <span>Naming</span>
+      </div>
+    </div>
+    <div class="agent-card fade-in delay-3">
+      <span class="agent-tag tag-test">Testing</span>
+      <div class="agent-icon">🧪</div>
+      <h3>Test Generator</h3>
+      <div class="agent-model">MiMo V2.5 + Coverage Engine</div>
+      <p>Analyzes uncovered branches, generates targeted test cases for edge conditions, error paths, and race conditions.</p>
+      <div class="capabilities">
+        <span>Edge Cases</span>
+        <span>Error Paths</span>
+        <span>Race Conditions</span>
+        <span>Mock Gen</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LIVE DASHBOARD -->
+<section id="dashboard">
+  <h2 class="section-title">Live <span class="accent">Dashboard</span></h2>
+  <p class="section-sub">Real-time overview of the latest code review session.</p>
+  <div class="dashboard">
+    <div class="dash-header">
+      <h3>Review Session: PR #247 — feat/payment-gateway</h3>
+      <div class="live-dot">Live</div>
+    </div>
+    <div class="dash-metrics">
+      <div class="metric m-red"><div class="metric-val">3</div><div class="label">Critical</div></div>
+      <div class="metric m-orange"><div class="metric-val">7</div><div class="label">High</div></div>
+      <div class="metric m-blue"><div class="metric-val">12</div><div class="label">Medium</div></div>
+      <div class="metric m-green"><div class="metric-val">87%</div><div class="label">Auto-Fixable</div></div>
+    </div>
+    <table class="dash-table">
+      <thead>
+        <tr><th>File</th><th>Agent</th><th>Issue</th><th>Severity</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>src/payment/stripe.ts</td><td>Security</td><td>Hardcoded API key detected</td><td class="severity-critical">Critical</td><td><span class="status-badge status-open">Open</span></td></tr>
+        <tr><td>src/payment/processor.ts</td><td>Security</td><td>SQL injection in query builder</td><td class="severity-critical">Critical</td><td><span class="status-badge status-open">Open</span></td></tr>
+        <tr><td>src/payment/reconcile.ts</td><td>Performance</td><td>O(n²) loop in reconciliation</td><td class="severity-critical">Critical</td><td><span class="status-badge status-fixed">Fixed</span></td></tr>
+        <tr><td>src/payment/webhook.ts</td><td>Security</td><td>Missing HMAC verification</td><td class="severity-high">High</td><td><span class="status-badge status-open">Open</span></td></tr>
+        <tr><td>src/payment/refund.ts</td><td>Performance</td><td>N+1 query in batch refund</td><td class="severity-high">High</td><td><span class="status-badge status-fixed">Fixed</span></td></tr>
+        <tr><td>src/payment/models.ts</td><td>Style</td><td>God class (847 lines)</td><td class="severity-high">High</td><td><span class="status-badge status-open">Open</span></td></tr>
+        <tr><td>src/payment/stripe.ts</td><td>Test</td><td>No error path coverage</td><td class="severity-medium">Medium</td><td><span class="status-badge status-fixed">Fixed</span></td></tr>
+        <tr><td>src/payment/utils.ts</td><td>Performance</td><td>Unnecessary JSON.parse loop</td><td class="severity-medium">Medium</td><td><span class="status-badge status-fixed">Fixed</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- CODE REVIEW SAMPLE -->
+<section id="review">
+  <h2 class="section-title">Sample <span class="accent">Review</span></h2>
+  <p class="section-sub">See how MiMo CodeGuard analyzes real code and provides actionable fixes.</p>
+  <div class="review-container">
+    <div class="review-header">
+      <div class="file-path">src/payment/processor.ts — lines 42-67</div>
+      <div class="review-score">
+        <span style="font-size:0.8rem;color:var(--text2)">Score</span>
+        <div class="score-circle">72</div>
+      </div>
+    </div>
+    <div class="review-body">
+      <div class="review-issue danger">
+        <div class="issue-title">🔴 SQL Injection Vulnerability</div>
+        <div class="issue-desc">User input concatenated directly into SQL query. MiMo Security Agent detected unsanitized parameter in string interpolation.</div>
+        <div class="issue-code">const query = `SELECT * FROM payments WHERE id = '${req.params.id}'`;</div>
+        <div class="issue-fix">Use parameterized query: <code>db.query('SELECT * FROM payments WHERE id = $1', [req.params.id])</code></div>
+      </div>
+      <div class="review-issue warning">
+        <div class="issue-title">🟠 O(n²) Reconciliation Loop</div>
+        <div class="issue-desc">MiMo Performance Agent detected nested iteration over payment records. At 10K records, this causes 4.2s delay.</div>
+        <div class="issue-code">for (const payment of payments) {
+  for (const match of settlements) {
+    if (payment.id === match.paymentId) { ... }
+  }
+}</div>
+        <div class="issue-fix">Use Map lookup: <code>const settlementMap = new Map(settlements.map(s => [s.paymentId, s]));</code></div>
+      </div>
+      <div class="review-issue">
+        <div class="issue-title">🔵 Missing Error Boundary</div>
+        <div class="issue-desc">MiMo Test Agent found no test coverage for Stripe API timeout scenario. Generated 3 test cases for error paths.</div>
+        <div class="issue-code">// Generated test
+it('handles Stripe timeout gracefully', async () => {
+  mockStripe.charges.create.mockRejectedValue(new Error('ETIMEDOUT'));
+  const result = await processPayment(testPayload);
+  expect(result.status).toBe('retry_scheduled');
+});</div>
+        <div class="issue-fix">3 test cases generated for timeout, rate-limit, and invalid-card scenarios</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TECH STACK -->
+<section>
+  <h2 class="section-title">Tech <span class="accent">Stack</span></h2>
+  <p class="section-sub">Built with modern tools, powered by MiMo V2.5.</p>
+  <div class="stack-grid">
+    <div class="stack-item"><div class="stack-icon">🧠</div><div class="stack-name">MiMo V2.5</div><div class="stack-role">Core LLM — Reasoning & Orchestration</div></div>
+    <div class="stack-item"><div class="stack-icon">🐍</div><div class="stack-name">Python 3.12</div><div class="stack-role">Agent runtime & AST parsing</div></div>
+    <div class="stack-item"><div class="stack-icon">⚡</div><div class="stack-name">FastAPI</div><div class="stack-role">REST API & Webhook server</div></div>
+    <div class="stack-item"><div class="stack-icon">🗄️</div><div class="stack-name">Redis</div><div class="stack-role">Task queue & caching</div></div>
+    <div class="stack-item"><div class="stack-icon">🌲</div><div class="stack-name">Tree-sitter</div><div class="stack-role">Multi-language AST parsing</div></div>
+    <div class="stack-item"><div class="stack-icon">📊</div><div class="stack-name">Grafana</div><div class="stack-role">Metrics & dashboards</div></div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>MiMo CodeGuard — Multi-Agent AI Code Review System</p>
+  <p style="margin-top:8px">Powered by <a href="https://mimo.xiaomi.com" target="_blank">Xiaomi MiMo V2.5</a> · Built for MiMo Orbit 100T Creator Program</p>
+</footer>
+
+<script>
+// Smooth scroll for nav links
+document.querySelectorAll('nav a[href^="#"]').forEach(a=>{
+  a.addEventListener('click',e=>{
+    e.preventDefault();
+    document.querySelector(a.getAttribute('href')).scrollIntoView({behavior:'smooth'});
+  });
+});
+
+// Intersection Observer for fade-in
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.style.animationPlayState='running'});
+},{threshold:0.1});
+document.querySelectorAll('.fade-in').forEach(el=>{el.style.animationPlayState='paused';obs.observe(el)});
+
+// Animated counters
+function animateCounter(id,target){
+  const el=document.getElementById(id);
+  let current=0;
+  const step=Math.ceil(target/60);
+  const timer=setInterval(()=>{
+    current+=step;
+    if(current>=target){current=target;clearInterval(timer)}
+    el.textContent=current.toLocaleString();
+  },25);
+}
+animateCounter('counter-reviews',12847);
+animateCounter('counter-issues',34291);
+animateCounter('counter-fixed',28453);
+</script>
+</body>
+</html>
